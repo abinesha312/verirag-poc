@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verirag"
+version = "0.1.0"
+description = "Post-retrieval methodological audit of scientific study summaries (VeriRAG subset + interactive query UI)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "VeriRAG interactive interface POC" }]
+keywords = ["verirag", "audit", "rag", "scientific-summaries"]
+dependencies = [
+  "pydantic>=2.0",
+  "pypdf>=4.0",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+verirag-app = "verirag_app.__main__:main"
+
+[project.urls]
+Paper = "https://arxiv.org/abs/2507.17948"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+verirag_app = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

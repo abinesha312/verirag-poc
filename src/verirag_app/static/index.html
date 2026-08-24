@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VeriRAG — interactive audit</title>
+  <style>
+    :root { font-family: "Iowan Old Style", Georgia, serif; color: #1b1b1b; background: #f6f3ee; }
+    body { max-width: 920px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.6rem; }
+    textarea, input[type=text] { width: 100%; box-sizing: border-box; }
+    textarea { min-height: 8rem; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+    label { display: block; margin-top: 0.8rem; font-weight: 600; }
+    button { margin-top: 1rem; padding: 0.45rem 1rem; font-size: 1rem; cursor: pointer; }
+    .verdict { font-size: 1.3rem; margin: 1rem 0; }
+    .Refutes { color: #8b1e1e; }
+    .Supports { color: #1e5a2c; }
+    .trail { background: #fff; border: 1px solid #d8d2c8; padding: 0.8rem 1rem; }
+    .trail li { margin: 0.35rem 0; }
+    .cite { font-size: 0.9rem; color: #444; }
+    .node { display: inline-block; margin: 0.2rem 0.3rem 0.2rem 0; padding: 0.2rem 0.5rem; border: 1px solid #ccc; }
+    .Falsified { background: #f4d6d6; }
+    .Weak { background: #f4e8c8; }
+    .Strong { background: #d8ead9; }
+  </style>
+</head>
+<body>
+  <h1>VeriRAG interactive audit</h1>
+  <p class="cite">
+    Post-retrieval methodological audit of a claimed study summary against source text or a PDF extract.
+    Paper: Mohole et al., <em>VeriRAG</em>,
+    <a href="https://arxiv.org/abs/2507.17948">https://arxiv.org/abs/2507.17948</a>.
+    Future work implemented here: “Finally, developing interactive interfaces for granular user queries remains a key priority.”
+  </p>
+  <form id="f">
+    <label for="query">Granular query (optional)</label>
+    <input id="query" name="query" type="text" placeholder="e.g. C9 selective reporting, sample size, causality" />
+    <label for="summary">Claimed summary</label>
+    <textarea id="summary" name="summary" required></textarea>
+    <label for="source">Source text / PDF extract</label>
+    <textarea id="source" name="source_text"></textarea>
+    <label for="pdf">Or upload PDF</label>
+    <input id="pdf" name="pdf" type="file" accept="application/pdf" />
+    <label><input type="checkbox" name="use_llm" value="true" /> Use optional LLM (works with mock if no API key)</label>
+    <button type="submit">Run audit</button>
+  </form>
+  <div id="out" hidden>
+    <p class="verdict" id="verdict"></p>
+    <div id="nodes"></div>
+    <ol class="trail" id="trail"></ol>
+    <pre id="llm"></pre>
+  </div>
+  <script>
+    const f = document.getElementById("f");
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const res = await fetch("/api/audit", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "audit failed");
+        return;
+      }
+      document.getElementById("out").hidden = false;
+      const v = document.getElementById("verdict");
+      v.textContent = "Verdict: " + data.verdict;
+      v.className = "verdict " + data.verdict;
+      document.getElementById("nodes").innerHTML = data.toulmin.map(
+        n => `<span class="node ${n.assessment}">${n.role}: ${n.assessment}</span>`
+      ).join("");
+      document.getElementById("trail").innerHTML = data.trail.map(s => `<li>${s}</li>`).join("");
+      document.getElementById("llm").textContent = (data.llm_notes || []).join("\n");
+    });
+  </script>
+</body>
+</html>
